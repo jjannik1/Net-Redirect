@@ -1,0 +1,134 @@
+i want to make a program on windows with python, that it helps to pass the internet like you will select the aplicaction (.exe file) and says how much it is limited to the network, like chrome only 100kb, fortnite 200kb, and so you know
+
+Yes, that's absolutely possible in Python on Windows. What you're describing is essentially a per-application bandwidth limiter, similar to programs like NetLimiter or TMeter.
+
+How it would work
+
+The program would:
+
+Show a list of running applications or let the user browse for an .exe.
+Let the user set a download/upload speed limit.
+Chrome → 100 KB/s
+Fortnite → 200 KB/s
+Discord → 50 KB/s
+Apply the limit while the program is running.
+Allow changing or removing limits at any time.
+
+A possible interface could look like this:
+
+Application	Download	Upload	Status
+chrome.exe	100 KB/s	50 KB/s	✅ Limited
+FortniteClient-Win64-Shipping.exe	200 KB/s	100 KB/s	✅ Limited
+Discord.exe	Unlimited	Unlimited	❌
+The difficult part
+
+Python can easily build the GUI (using PyQt6, Tkinter, or CustomTkinter), but Windows itself does not provide a simple Python function to limit one process's bandwidth.
+
+There are three main approaches:
+
+1. Windows Filtering Platform (Best)
+
+Use the Windows Filtering Platform (WFP) to intercept packets and throttle traffic.
+
+Pros:
+
+Works per application.
+Efficient.
+Professional solution.
+
+Cons:
+
+Complex.
+Usually requires writing a Windows driver or using C/C++ components.
+2. WinDivert (Recommended)
+
+WinDivert is a packet capture/diversion driver.
+
+Python can use it with:
+
+pip install pydivert
+
+The program would:
+
+Capture packets
+Detect which process owns them
+Delay packets to enforce the desired bandwidth
+
+For example:
+
+Chrome
+↓
+
+Packets
+
+↓
+
+WinDivert
+
+↓
+
+Python
+
+↓
+
+Delay packets
+
+↓
+
+Internet
+
+This is the approach I'd recommend if you want to build the project yourself.
+
+3. QoS Policies
+
+Windows has QoS APIs that can prioritize or limit traffic.
+
+Pros:
+
+Official Windows feature.
+
+Cons:
+
+Doesn't always provide precise per-process bandwidth limiting.
+Features you could add
+Browse for .exe
+Automatically detect running programs
+Separate upload/download limits
+Enable/disable limits
+Save profiles
+Start with Windows
+Real-time speed graph
+Current network usage
+Search/filter applications
+Technologies
+Python 3.12+
+PyQt6 (modern GUI)
+psutil (process detection)
+pydivert (packet interception)
+SQLite (save rules)
+pyinstaller (build into a .exe)
+Project structure
+BandwidthLimiter/
+│
+├── main.py
+├── gui.py
+├── limiter.py
+├── process_manager.py
+├── settings.db
+├── resources/
+└── icons/
+One important challenge
+
+Actually limiting only Chrome while leaving every other application unaffected is the hardest part. You need to associate network packets with the originating process, then delay or queue those packets to maintain the configured throughput. Simply monitoring network usage with psutil is straightforward, but enforcing limits requires packet interception or filtering.
+
+Is it feasible?
+
+Yes. A polished version would be around 2,000–5,000 lines of Python, depending on the interface and features. It would resemble a lightweight version of NetLimiter:
+
+Select an executable
+Set upload/download limits
+Apply them in real time
+Monitor each application's bandwidth
+Save rules between restarts
+
+It's an ambitious but achievable project if you're comfortable with Python and are willing to work with Windows networking APIs or WinDivert.

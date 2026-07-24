@@ -1,0 +1,126 @@
+I think WinDivert + Python is the best choice for a project like this. It's much simpler than writing a Windows driver, and it's capable of intercepting traffic from specific processes.
+
+Project roadmap
+
+Instead of trying to build everything at once, we'll build it in stages:
+
+Phase 1 – Basic GUI
+
+Create a window.
+List running processes.
+Select a process.
+Enter download/upload limits.
+Save rules.
+
+Phase 2 – Packet Capture
+
+Install WinDivert.
+Capture packets.
+Display live traffic.
+Verify we can identify packets from the selected application.
+
+Phase 3 – Bandwidth Limiter
+
+Implement a token bucket or leaky bucket algorithm.
+Delay packets to enforce the limit.
+Support separate upload/download limits.
+
+Phase 4 – Polish
+
+Save profiles.
+System tray.
+Start with Windows.
+Statistics graphs.
+Logging.
+Folder structure
+BandwidthLimiter/
+│
+├── main.py
+├── gui.py
+├── process_manager.py
+├── limiter.py
+├── packet_capture.py
+├── settings.py
+├── database.py
+│
+├── assets/
+│
+└── requirements.txt
+Requirements
+
+Create a requirements.txt:
+
+PyQt6
+psutil
+pydivert
+
+Install them:
+
+pip install -r requirements.txt
+
+You'll also need the WinDivert driver (the WinDivert.dll and .sys files). Your application will need to run with Administrator privileges because WinDivert installs and communicates with a packet-diverting driver.
+
+First module: Process Manager
+
+Let's start by listing all running processes.
+
+process_manager.py
+
+import psutil
+
+
+class ProcessManager:
+    @staticmethod
+    def get_processes():
+        processes = []
+
+        for proc in psutil.process_iter(['pid', 'name', 'exe']):
+            try:
+                info = proc.info
+
+                if info["exe"] is None:
+                    continue
+
+                processes.append({
+                    "pid": info["pid"],
+                    "name": info["name"],
+                    "exe": info["exe"]
+                })
+
+            except (psutil.NoSuchProcess,
+                    psutil.AccessDenied,
+                    psutil.ZombieProcess):
+                pass
+
+        return sorted(processes, key=lambda p: p["name"].lower())
+Test it
+
+main.py
+
+from process_manager import ProcessManager
+
+processes = ProcessManager.get_processes()
+
+for p in processes:
+    print(
+        f'{p["name"]:<35} '
+        f'PID: {p["pid"]:<8} '
+        f'{p["exe"]}'
+    )
+
+Running it should produce output like:
+
+chrome.exe                     PID: 12440
+chrome.exe                     PID: 19552
+Discord.exe                    PID: 9132
+FortniteClient-Win64-Shipping.exe PID: 14128
+Spotify.exe                    PID: 8420
+Next step
+
+Once we can enumerate processes, we'll build a PyQt6 GUI with:
+
+A searchable table of running applications.
+Columns for process name, PID, executable path, download limit, upload limit, and status.
+Buttons to Add Rule, Remove Rule, and Apply.
+
+After that, we'll integrate WinDivert to capture traffic and verify we can observe packets associated with the selected application before implementing the actual bandwidth limiting. This staged approach makes it easier to test each component independently.
